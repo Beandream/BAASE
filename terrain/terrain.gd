@@ -319,7 +319,11 @@ func get_density(pos: Vector3) -> float:
 	# 1. Horizontal radial falloff (0 at center, 1 at edge, >1 outside)
 	var center = Vector3(RESOLUTION / 2, RESOLUTION / 2, RESOLUTION / 2)
 	var radius = RESOLUTION / 2.5
-	var top_y = RESOLUTION * 0.8
+	var top_y = RESOLUTION * 0.75
+	var height_variation = 10
+	var height_offset = NOISE.get_noise_2d(pos.x, pos.z) * height_variation
+	
+	var local_top_y = top_y + height_offset
 	var bottom_y = RESOLUTION
 	
 	var dx = (pos.x - center.x) / radius
@@ -328,18 +332,18 @@ func get_density(pos: Vector3) -> float:
 	
 	# 2. Asymmetric vertical gradient
 	var vertical_falloff = 0.0
-	if pos.y > top_y:
+	if pos.y > local_top_y:
 		# Steep cutoff above the top surface to create a flat plateau
-		vertical_falloff = (pos.y - top_y) * 0.25 
+		vertical_falloff = (pos.y - local_top_y) * 0.25 
 	else:
 		# Gradual taper below the surface to form the underside spire
-		vertical_falloff = (top_y - pos.y) / bottom_y
+		vertical_falloff = (local_top_y - pos.y) / bottom_y
 	
 	# Base envelope (< 0 is inside the island, > 0 is air)
 	var base_density = radial_falloff + vertical_falloff - 1.0
 	
 	# 3. Sample 3D noise (returns values roughly between -1.0 and 1.0)
-	var rock_noise = NOISE.get_noise_3dv(pos) * 0.65
+	var rock_noise = NOISE.get_noise_3dv(pos) * 2
 
 		
 	var final_density = base_density + rock_noise
