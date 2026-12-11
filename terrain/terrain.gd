@@ -6,12 +6,17 @@ extends Node3D
 @export var NOISE: FastNoiseLite
 @export var ISO_LEVEL := 0.0
 
+@export_group("Noise Levels")
+@export var NOISE_STRENGTH: float = 1.0
+@export var GRADIENT_STRENGTH: float = 1.0
+
 @export_group("Chunks")
 @export var CHUNK_SIZE = 8
 @export var RENDER_DISTANCE = 1
 
 var player_pos = Vector3()
-var loaded_chunks = {}
+var loaded_chunks := {}
+var generating_chunks := {}
 
 func get_editor_camera_pos() -> Vector3:
 	if Engine.is_editor_hint():
@@ -22,19 +27,35 @@ func get_editor_camera_pos() -> Vector3:
 			return cam.global_position
 	return Vector3.ZERO
 
+func request_chunk(x, z) -> void:
+	var chunk_key := str(x) + "," + str(z)
+	if loaded_chunks.has(chunk_key) or generating_chunks.has(chunk_key):
+		return
+	
+	generating_chunks[chunk_key] = true
+	WorkerThreadPool.add_task(generate_chunk_data.bind(x, z))
+
+# Runs on a BACKGROUND thread
+func generate_chunk_data(x, z) -> void:
+	var mesh: ArrayMesh = generate(x, z)
+	apply_chunk_mesh.call_deferred(x, z, mesh)
+
+# Runs on the MAIN thread
+func apply_chunk_mesh(x, z, mesh: ArrayMesh):
+	var chunk_key := str(x) + "," + str(z)
+	generating_chunks.erase(chunk_key)
+
+	load_chunk(x, z, mesh)
+
 func _process(_delta: float) -> void:
 	player_pos = get_editor_camera_pos() - Vector3(CHUNK_SIZE, 0, CHUNK_SIZE)
-	var player_chunk_x = int(player_pos.x / CHUNK_SIZE)
-	var player_chunk_z = int(player_pos.z / CHUNK_SIZE)
+	var player_chunk_x = floori(player_pos.x / CHUNK_SIZE)
+	var player_chunk_z = floori(player_pos.z / CHUNK_SIZE)
 	
 	for x in range(player_chunk_x - RENDER_DISTANCE, player_chunk_x + RENDER_DISTANCE + 1):
 		for z in range(player_chunk_z - RENDER_DISTANCE, player_chunk_z + RENDER_DISTANCE + 1):
-			var chunk_key = str(x) + "," + str(z)
-			if not loaded_chunks.has(chunk_key):
-				load_chunk(x, z)
-			else:
-				loaded_chunks[chunk_key].position.x = x * CHUNK_SIZE
-				loaded_chunks[chunk_key].position.z = z * CHUNK_SIZE
+			request_chunk(x, z)
+
 	for key in loaded_chunks.keys():
 		var coords = key.split(",")
 		var chunk_x = int(coords[0])
@@ -42,8 +63,7 @@ func _process(_delta: float) -> void:
 		if abs(chunk_x - player_chunk_x) > RENDER_DISTANCE or abs(chunk_z - player_chunk_z) > RENDER_DISTANCE:
 			unload_chunk(chunk_x, chunk_z)
 
-func load_chunk(x, z):
-	var chunk_mesh: ArrayMesh = generate(x * CHUNK_SIZE, z * CHUNK_SIZE)
+func load_chunk(x, z, chunk_mesh: ArrayMesh):
 	var chunk_instance = MeshInstance3D.new()
 	chunk_instance.mesh = chunk_mesh
 	chunk_instance.position.x = x * CHUNK_SIZE
@@ -365,12 +385,16 @@ func generate(xx, zz) -> ArrayMesh:
 	
 	var voxel_grid = VoxelGrid.new(RESOLUTION)
 	# Create Scalar Field
-	for x in range(1, voxel_grid.resolution-1):
-		for y in range(1, voxel_grid.resolution-1):
-			for z in range(1, voxel_grid.resolution-1):
-				var offset = y / float(voxel_grid.resolution) - 0.5
-				var value = NOISE.get_noise_3d(x + xx, y, z + zz) + offset
-				voxel_grid.write(x, y, z, value)
+	for x in range(voxel_grid.resolution):
+		for y in range(voxel_grid.resolution):
+			for z in range(voxel_grid.resolution):
+				var world_x = x + (xx * CHUNK_SIZE)
+				var world_z = z + (zz * CHUNK_SIZE)
+				var normalized_y = (y / float(voxel_grid.resolution - 1)) - 0.5
+				var gradient = normalized_y * GRADIENT_STRENGTH
+				
+				var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * NOISE_STRENGTH
+				voxel_grid.write(x, y, z, noise_val + gradient)
 	
 	#march
 	var vertices = PackedVector3Array()

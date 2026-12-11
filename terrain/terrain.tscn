@@ -19,7 +19,7 @@ frequency = 0.0337
 [node name="Terrain" type="Node3D" unique_id=33409866]
 script = ExtResource("1_0rasl")
 MATERIAL = SubResource("ShaderMaterial_0rasl")
-RESOLUTION = 11
+RESOLUTION = 33
 NOISE = SubResource("FastNoiseLite_x280b")
-ISO_LEVEL = 0.01
-RENDER_DISTANCE = 4
+CHUNK_SIZE = 32
+RENDER_DISTANCE = 2
