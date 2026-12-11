@@ -1,33 +1,62 @@
 @tool
-extends MeshInstance3D
+extends Node3D
 
 @export	var MATERIAL:Material
-@export var RESOLUTION: int = 64
+@export var RESOLUTION: int = 8
 @export var NOISE: FastNoiseLite
 @export var ISO_LEVEL := 0.0
 
-@export var collision_shape: CollisionShape3D
+@export_group("Chunks")
+@export var CHUNK_SIZE = 8
+@export var RENDER_DISTANCE = 1
 
-@export var GENERATE: bool:
-	set(value):
-		var time = Time.get_ticks_msec()
-		generate()
-		var elasped = (Time.get_ticks_msec() - time) / 1000.0
-		print("Generated island in: " + str(elasped) + "s")
+var player_pos = Vector3()
+var loaded_chunks = {}
 
-@export var CREATE_COLLISION: bool:
-	set(value):
-		var time = Time.get_ticks_msec()
-		var trimesh_shape: ConcavePolygonShape3D = mesh.create_trimesh_shape()
-		print(collision_shape)
-		collision_shape.shape = trimesh_shape
-		var elasped = (Time.get_ticks_msec() - time) / 1000.0
-		print("Generated island collision in: " + str(elasped) + "s")
+func get_editor_camera_pos() -> Vector3:
+	if Engine.is_editor_hint():
+		# Index 0 gets the main 3D viewport (0–3 if using split viewports)
+		var viewport: SubViewport = EditorInterface.get_editor_viewport_3d(0)
+		var cam: Camera3D = viewport.get_camera_3d()
+		if cam:
+			return cam.global_position
+	return Vector3.ZERO
 
+func _process(_delta: float) -> void:
+	player_pos = get_editor_camera_pos() - Vector3(CHUNK_SIZE, 0, CHUNK_SIZE)
+	var player_chunk_x = int(player_pos.x / CHUNK_SIZE)
+	var player_chunk_z = int(player_pos.z / CHUNK_SIZE)
+	
+	for x in range(player_chunk_x - RENDER_DISTANCE, player_chunk_x + RENDER_DISTANCE + 1):
+		for z in range(player_chunk_z - RENDER_DISTANCE, player_chunk_z + RENDER_DISTANCE + 1):
+			var chunk_key = str(x) + "," + str(z)
+			if not loaded_chunks.has(chunk_key):
+				load_chunk(x, z)
+			else:
+				loaded_chunks[chunk_key].position.x = x * CHUNK_SIZE
+				loaded_chunks[chunk_key].position.z = z * CHUNK_SIZE
+	for key in loaded_chunks.keys():
+		var coords = key.split(",")
+		var chunk_x = int(coords[0])
+		var chunk_z = int(coords[1])
+		if abs(chunk_x - player_chunk_x) > RENDER_DISTANCE or abs(chunk_z - player_chunk_z) > RENDER_DISTANCE:
+			unload_chunk(chunk_x, chunk_z)
 
-@export var CLEAR: bool:
-	set(value):
-		mesh = null
+func load_chunk(x, z):
+	var chunk_mesh: ArrayMesh = generate(x * CHUNK_SIZE, z * CHUNK_SIZE)
+	var chunk_instance = MeshInstance3D.new()
+	chunk_instance.mesh = chunk_mesh
+	chunk_instance.position.x = x * CHUNK_SIZE
+	chunk_instance.position.z = z * CHUNK_SIZE
+	add_child(chunk_instance)
+	loaded_chunks[str(x) + "," + str(z)] = chunk_instance
+
+func unload_chunk(x, z):
+	var chunk_key = str(x) + "," + str(z)
+	if loaded_chunks.has(chunk_key):
+		var chunk_instance = loaded_chunks[chunk_key]
+		chunk_instance.queue_free()
+		loaded_chunks.erase(chunk_key)
 
 const TRIANGULATIONS = [
 	[-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
@@ -291,9 +320,9 @@ class VoxelGrid:
 	var data: PackedFloat32Array
 	var resolution: int
 	
-	func _init(resolution: int):
-		self.resolution = resolution
-		self.data.resize(resolution*resolution*resolution)
+	func _init(res: int):
+		self.resolution = res
+		self.data.resize(res*res*res)
 		self.data.fill(1.0)
 	
 	func read(x: int, y: int, z: int):
@@ -331,49 +360,16 @@ const EDGES = [
 func scalar_field(x:float, y:float, z:float):
 	return (x * x + y * y + z * z) / 60.0
 
-func get_density(pos: Vector3) -> float:
-	# 1. Horizontal radial falloff (0 at center, 1 at edge, >1 outside)
-	var center = Vector3(RESOLUTION / 2, RESOLUTION / 2, RESOLUTION / 2)
-	var radius = RESOLUTION / 2.5
-	var top_y = RESOLUTION * 0.75
-	var height_variation = 10
-	var height_offset = NOISE.get_noise_2d(pos.x, pos.z) * height_variation
-	
-	var local_top_y = top_y + height_offset
-	var bottom_y = RESOLUTION
-	
-	var dx = (pos.x - center.x) / radius
-	var dz = (pos.z - center.z) / radius
-	var radial_falloff = (dx * dx) + (dz * dz)
-	
-	# 2. Asymmetric vertical gradient
-	var vertical_falloff = 0.0
-	if pos.y > local_top_y:
-		# Steep cutoff above the top surface to create a flat plateau
-		vertical_falloff = (pos.y - local_top_y) * 0.25 
-	else:
-		# Gradual taper below the surface to form the underside spire
-		vertical_falloff = (local_top_y - pos.y) / bottom_y
-	
-	# Base envelope (< 0 is inside the island, > 0 is air)
-	var base_density = radial_falloff + vertical_falloff - 1.0
-	
-	# 3. Sample 3D noise (returns values roughly between -1.0 and 1.0)
-	var rock_noise = NOISE.get_noise_3dv(pos) * 2
 
-		
-	var final_density = base_density + rock_noise
+func generate(xx, zz) -> ArrayMesh:
 	
-	return final_density
-
-func generate() -> void:
-		
 	var voxel_grid = VoxelGrid.new(RESOLUTION)
 	# Create Scalar Field
 	for x in range(1, voxel_grid.resolution-1):
 		for y in range(1, voxel_grid.resolution-1):
 			for z in range(1, voxel_grid.resolution-1):
-				var value = get_density(Vector3(x, y, z))
+				var offset = y / float(voxel_grid.resolution) - 0.5
+				var value = NOISE.get_noise_3d(x + xx, y, z + zz) + offset
 				voxel_grid.write(x, y, z, value)
 	
 	#march
@@ -382,6 +378,7 @@ func generate() -> void:
 		for y in voxel_grid.resolution-1:
 			for z in voxel_grid.resolution-1:
 				march_cube(x, y, z, voxel_grid, vertices)
+	
 	
 	#draw
 	var surface_tool = SurfaceTool.new()
@@ -394,7 +391,7 @@ func generate() -> void:
 	surface_tool.generate_normals()
 	surface_tool.index()
 	surface_tool.set_material(MATERIAL)
-	mesh = surface_tool.commit()
+	return(surface_tool.commit())
 	
 
 func march_cube (x:int, y:int, z:int, voxel_grid:VoxelGrid, vertices:PackedVector3Array):
@@ -411,9 +408,9 @@ func march_cube (x:int, y:int, z:int, voxel_grid:VoxelGrid, vertices:PackedVecto
 		var pos_a = Vector3(x+p0.x, y+p0.y, z+p0.z)
 		var pos_b = Vector3(x+p1.x, y+p1.y, z+p1.z)
 		# Interpolate between these 2 points to get our mesh's vertex position
-		var position = calculate_interpolation(pos_a, pos_b, voxel_grid)
+		var pos = calculate_interpolation(pos_a, pos_b, voxel_grid)
 		# Add our new vertex to our mesh's vertces array
-		vertices.append(position)
+		vertices.append(pos)
 
 func calculate_interpolation(a:Vector3, b:Vector3, voxel_grid:VoxelGrid):
 	var val_a = voxel_grid.read(a.x, a.y, a.z)
