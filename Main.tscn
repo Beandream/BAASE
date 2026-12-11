@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://oje6xqi73eoi"]
 
 [ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="1_glv2v"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_g4v7s"]
-size = Vector3(10, 1, 10)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_g4v7s"]
-size = Vector3(10, 1, 10)
+[ext_resource type="Script" uid="uid://c0g8mfcye40sv" path="res://main.gd" id="1_uu6xs"]
+[ext_resource type="ArrayMesh" uid="uid://cwyottt4m3mf6" path="res://Islands/island1.res" id="3_cm0pq"]
+[ext_resource type="Shape3D" uid="uid://c2klt6k7f70kw" path="res://Islands/island1Col.tres" id="4_3dxm6"]
+[ext_resource type="ArrayMesh" uid="uid://dbbfpag6tiufr" path="res://Islands/island2.res" id="4_fos0i"]
+[ext_resource type="Shape3D" uid="uid://fqudkmdfwhyn" path="res://Islands/island2Col.tres" id="6_lgr22"]
 
 [node name="Main" type="Node3D" unique_id=62650381]
+script = ExtResource("1_uu6xs")
 
 [node name="Player" parent="." unique_id=1899856179 instance=ExtResource("1_glv2v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1392322, 0)
@@ -16,16 +16,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1392322, 0)
 [node name="World" type="Node3D" parent="." unique_id=1910885242]
 
 [node name="StaticBody3D" type="StaticBody3D" parent="World" unique_id=1126244046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.616928, -45.376408, -20.433434)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="World/StaticBody3D" unique_id=1421769365]
-mesh = SubResource("BoxMesh_g4v7s")
+mesh = ExtResource("3_cm0pq")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="World/StaticBody3D" unique_id=243749397]
-shape = SubResource("BoxShape3D_g4v7s")
+shape = ExtResource("4_3dxm6")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=1494748039]
-transform = Transform3D(0.9247651, -0.1505179, 0.34950516, 0, 0.91844904, 0.39553928, -0.38053843, -0.36578092, 0.8493496, 3.9636402, 4.3292246, 6.845541)
+[node name="StaticBody3D2" type="StaticBody3D" parent="World" unique_id=713412822]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.561607, -56.177666, -45.10987)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="World/StaticBody3D2" unique_id=1019998859]
+mesh = ExtResource("4_fos0i")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/StaticBody3D2" unique_id=1112474474]
+shape = ExtResource("6_lgr22")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2044820905]
-transform = Transform3D(0.9236767, 0.078124344, -0.37512383, 0.08222193, 0.9157781, 0.3931796, 0.37424716, -0.3940143, 0.8394594, -2.714985, 5.1627746, 0)
+transform = Transform3D(0.7243653, 0.6758707, -0.13599147, -0.5168841, 0.66294664, 0.5416019, 0.45620793, -0.32202584, 0.8295623, -2.714985, 5.1627746, 0)
 shadow_enabled = true

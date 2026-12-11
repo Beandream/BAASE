@@ -8,7 +8,7 @@ extends CharacterBody3D
 @export var rotation_speed: float = 10.0
 
 @export_group("Jump & Gravity")
-@export var jump_velocity: float = 5.5
+@export var jump_velocity: float = 10.5
 @export var gravity_multiplier: float = 1.5
 
 @export_group("Camera")
@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0.0
 	direction = direction.normalized()
 	
-	var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") and is_on_floor() else move_speed
+	var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") else move_speed
 	
 	if direction != Vector3.ZERO:
 		velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)

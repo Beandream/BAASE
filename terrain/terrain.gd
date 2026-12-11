@@ -6,12 +6,28 @@ extends MeshInstance3D
 @export var NOISE: FastNoiseLite
 @export var ISO_LEVEL := 0.0
 
+@export var collision_shape: CollisionShape3D
+
 @export var GENERATE: bool:
 	set(value):
 		var time = Time.get_ticks_msec()
 		generate()
 		var elasped = (Time.get_ticks_msec() - time) / 1000.0
-		print("Terrain generated in: " + str(elasped) + "s")
+		print("Generated island in: " + str(elasped) + "s")
+
+@export var CREATE_COLLISION: bool:
+	set(value):
+		var time = Time.get_ticks_msec()
+		var trimesh_shape: ConcavePolygonShape3D = mesh.create_trimesh_shape()
+		print(collision_shape)
+		collision_shape.shape = trimesh_shape
+		var elasped = (Time.get_ticks_msec() - time) / 1000.0
+		print("Generated island collision in: " + str(elasped) + "s")
+
+
+@export var CLEAR: bool:
+	set(value):
+		mesh = null
 
 const TRIANGULATIONS = [
 	[-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
@@ -351,6 +367,7 @@ func get_density(pos: Vector3) -> float:
 	return final_density
 
 func generate() -> void:
+		
 	var voxel_grid = VoxelGrid.new(RESOLUTION)
 	# Create Scalar Field
 	for x in range(1, voxel_grid.resolution-1):
@@ -378,6 +395,7 @@ func generate() -> void:
 	surface_tool.index()
 	surface_tool.set_material(MATERIAL)
 	mesh = surface_tool.commit()
+	
 
 func march_cube (x:int, y:int, z:int, voxel_grid:VoxelGrid, vertices:PackedVector3Array):
   # Get the correct configuration
