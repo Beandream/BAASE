@@ -25,6 +25,9 @@ func get_editor_camera_pos() -> Vector3:
 		var cam: Camera3D = viewport.get_camera_3d()
 		if cam:
 			return cam.global_position
+	var player = $Player
+	if player != null:
+		return player.global_transform.origin
 	return Vector3.ZERO
 
 func request_chunk(x, z) -> void:
@@ -36,16 +39,72 @@ func request_chunk(x, z) -> void:
 	WorkerThreadPool.add_task(generate_chunk_data.bind(x, z))
 
 # Runs on a BACKGROUND thread
-func generate_chunk_data(x, z) -> void:
-	var mesh: ArrayMesh = generate(x, z)
-	apply_chunk_mesh.call_deferred(x, z, mesh)
+func generate_chunk_data(x: int, z: int) -> void:
+	var result: Dictionary = generate(x, z)
+	apply_chunk_mesh.call_deferred(x, z, result.mesh, result.shape)
+
+var sky_gap_threshold := 0.5
+var island_thickness := 1
+
+
+func generate(chunk_x: int, chunk_z: int) -> Dictionary:
+	var voxel_grid = VoxelGrid.new(RESOLUTION)
+	# Create Scalar Field
+	for x in range(voxel_grid.resolution):
+		for y in range(voxel_grid.resolution):
+			for z in range(voxel_grid.resolution):
+				var world_x = x + (chunk_x * CHUNK_SIZE)
+				var world_z = z + (chunk_z * CHUNK_SIZE)
+
+				var island_height = NOISE.get_noise_2d(world_x * 1.2, world_z * 1.2) * 0.35
+				var mask = (NOISE.get_noise_2d(world_x * 0.25 + 500.0, world_z * 0.25 + 500.0) + 1.0) * 0.5
+				var island_mask = clampf((mask - sky_gap_threshold) / (1.0 - sky_gap_threshold), 0.0, 1.0)
+				var norm_y = ((y / float(voxel_grid.resolution - 1)) - 0.5) * 2.0 - island_height
+				var falloff = 2.4 if norm_y > 0.0 else 1.6
+				var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * (NOISE_STRENGTH * 2)
+				var value = noise_val + (abs(norm_y) * falloff) - (island_thickness * island_mask)
+				voxel_grid.write(x, y, z, value)
+	
+	#March Cubes
+	var vertices = PackedVector3Array()
+	for x in voxel_grid.resolution-1:
+		for y in voxel_grid.resolution-1:
+			for z in voxel_grid.resolution-1:
+				march_cube(x, y, z, voxel_grid, vertices)
+	
+	if vertices.is_empty():
+		return {"mesh": null, "shape": null}
+	
+	# Build Collision
+	var collision_shape: ConcavePolygonShape3D = null
+	if not Engine.is_editor_hint():
+		collision_shape = ConcavePolygonShape3D.new()
+		collision_shape.set_faces(vertices)
+	
+	# Draw Mesh
+	var surface_tool = SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface_tool.set_smooth_group(-1)
+	
+	for vert in vertices:
+		surface_tool.add_vertex(vert)
+	
+	surface_tool.generate_normals()
+	surface_tool.index()
+	surface_tool.set_material(MATERIAL)
+	var mesh = surface_tool.commit()
+	
+	return {
+		"mesh": mesh,
+		"shape": collision_shape
+	}
 
 # Runs on the MAIN thread
-func apply_chunk_mesh(x, z, mesh: ArrayMesh):
+func apply_chunk_mesh(x, z, mesh: ArrayMesh, shape: ConcavePolygonShape3D):
 	var chunk_key := str(x) + "," + str(z)
 	generating_chunks.erase(chunk_key)
 
-	load_chunk(x, z, mesh)
+	load_chunk(x, z, mesh, shape)
 
 func _process(_delta: float) -> void:
 	player_pos = get_editor_camera_pos() - Vector3(CHUNK_SIZE, 0, CHUNK_SIZE)
@@ -63,11 +122,21 @@ func _process(_delta: float) -> void:
 		if abs(chunk_x - player_chunk_x) > RENDER_DISTANCE or abs(chunk_z - player_chunk_z) > RENDER_DISTANCE:
 			unload_chunk(chunk_x, chunk_z)
 
-func load_chunk(x, z, chunk_mesh: ArrayMesh):
+func load_chunk(x, z, chunk_mesh: ArrayMesh, collision_shape: ConcavePolygonShape3D):
 	var chunk_instance = MeshInstance3D.new()
-	chunk_instance.mesh = chunk_mesh
 	chunk_instance.position.x = x * CHUNK_SIZE
 	chunk_instance.position.z = z * CHUNK_SIZE
+	
+	if chunk_mesh != null:
+		chunk_instance.mesh = chunk_mesh
+		
+		if collision_shape != null:
+			var static_body := StaticBody3D.new()
+			var collider := CollisionShape3D.new()
+			collider.shape = collision_shape
+			static_body.add_child(collider)
+			chunk_instance.add_child(static_body)
+		
 	add_child(chunk_instance)
 	loaded_chunks[str(x) + "," + str(z)] = chunk_instance
 
@@ -381,54 +450,7 @@ func scalar_field(x:float, y:float, z:float):
 	return (x * x + y * y + z * z) / 60.0
 
 
-var sky_gap_threshold := 0.5
-var island_thickness := 1
 
-
-func generate(xx, zz) -> ArrayMesh:
-	
-	var voxel_grid = VoxelGrid.new(RESOLUTION)
-	# Create Scalar Field
-	for x in range(voxel_grid.resolution):
-		for y in range(voxel_grid.resolution):
-			for z in range(voxel_grid.resolution):
-				var world_x = x + (xx * CHUNK_SIZE)
-				var world_z = z + (zz * CHUNK_SIZE)
-				#var normalized_y = (y / float(voxel_grid.resolution - 1)) - 0.5)
-				#var gradient = normalized_y * GRADIENT_STRENGTH
-				#var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * NOISE_STRENGTH
-				
-				var island_height = NOISE.get_noise_2d(world_x * 1.2, world_z * 1.2) * 0.35
-				var mask = (NOISE.get_noise_2d(world_x * 0.25 + 500.0, world_z * 0.25 + 500.0) + 1.0) * 0.5
-				var island_mask = clampf((mask - sky_gap_threshold) / (1.0 - sky_gap_threshold), 0.0, 1.0)
-				var norm_y = ((y / float(voxel_grid.resolution - 1)) - 0.5) * 2.0 - island_height
-				var falloff = 2.4 if norm_y > 0.0 else 1.6
-				var local_thickness = island_thickness * island_mask
-				var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * (NOISE_STRENGTH * 2)
-				var value = noise_val + (abs(norm_y) * falloff) - local_thickness
-				voxel_grid.write(x, y, z, value)
-	
-	#march
-	var vertices = PackedVector3Array()
-	for x in voxel_grid.resolution-1:
-		for y in voxel_grid.resolution-1:
-			for z in voxel_grid.resolution-1:
-				march_cube(x, y, z, voxel_grid, vertices)
-	
-	
-	#draw
-	var surface_tool = SurfaceTool.new()
-	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface_tool.set_smooth_group(-1)
-	
-	for vert in vertices:
-		surface_tool.add_vertex(vert)
-	
-	surface_tool.generate_normals()
-	surface_tool.index()
-	surface_tool.set_material(MATERIAL)
-	return(surface_tool.commit())
-	
 
 func march_cube (x:int, y:int, z:int, voxel_grid:VoxelGrid, vertices:PackedVector3Array):
   # Get the correct configuration

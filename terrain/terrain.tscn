@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d13wmhdoji2dc" path="res://terrain/terrain.gd" id="1_0rasl"]
 [ext_resource type="Shader" uid="uid://dvq2hcp3ompvm" path="res://terrain/terrain.gdshader" id="2_l7s0s"]
+[ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="3_2ilfp"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_0rasl"]
 render_priority = 0
@@ -16,6 +17,12 @@ shader_parameter/blend_softness = 0.1
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_x280b"]
 frequency = 0.0337
 
+[sub_resource type="BoxMesh" id="BoxMesh_2ilfp"]
+size = Vector3(10, 1, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nigp7"]
+size = Vector3(10, 1, 10)
+
 [node name="Terrain" type="Node3D" unique_id=33409866]
 script = ExtResource("1_0rasl")
 MATERIAL = SubResource("ShaderMaterial_0rasl")
@@ -23,3 +30,19 @@ RESOLUTION = 33
 NOISE = SubResource("FastNoiseLite_x280b")
 CHUNK_SIZE = 32
 RENDER_DISTANCE = 2
+
+[node name="Player" parent="." unique_id=674799408 instance=ExtResource("3_2ilfp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 22.90891, -0.008887291)
+
+[node name="World Spawn" type="StaticBody3D" parent="." unique_id=1227636419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20.713514, -0.008887291)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="World Spawn" unique_id=40172035]
+mesh = SubResource("BoxMesh_2ilfp")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World Spawn" unique_id=367241945]
+shape = SubResource("BoxShape3D_nigp7")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="World Spawn" unique_id=1721745623]
+transform = Transform3D(0.9918845, 0.0557368, -0.114273585, 0, 0.89878833, 0.4383829, 0.12714182, -0.4348252, 0.8914942, 0, 4.29776, 0)
+shadow_enabled = true
