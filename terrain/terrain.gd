@@ -8,7 +8,7 @@ extends Node3D
 
 @export_group("Noise Levels")
 @export var NOISE_STRENGTH: float = 1.0
-@export var GRADIENT_STRENGTH: float = 1.0
+@export var GRADIENT_STRENGTH: float = 2.0
 
 @export_group("Chunks")
 @export var CHUNK_SIZE = 8
@@ -381,6 +381,10 @@ func scalar_field(x:float, y:float, z:float):
 	return (x * x + y * y + z * z) / 60.0
 
 
+var sky_gap_threshold := 0.5
+var island_thickness := 1
+
+
 func generate(xx, zz) -> ArrayMesh:
 	
 	var voxel_grid = VoxelGrid.new(RESOLUTION)
@@ -390,11 +394,19 @@ func generate(xx, zz) -> ArrayMesh:
 			for z in range(voxel_grid.resolution):
 				var world_x = x + (xx * CHUNK_SIZE)
 				var world_z = z + (zz * CHUNK_SIZE)
-				var normalized_y = (y / float(voxel_grid.resolution - 1)) - 0.5
-				var gradient = normalized_y * GRADIENT_STRENGTH
+				#var normalized_y = (y / float(voxel_grid.resolution - 1)) - 0.5)
+				#var gradient = normalized_y * GRADIENT_STRENGTH
+				#var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * NOISE_STRENGTH
 				
-				var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * NOISE_STRENGTH
-				voxel_grid.write(x, y, z, noise_val + gradient)
+				var island_height = NOISE.get_noise_2d(world_x * 1.2, world_z * 1.2) * 0.35
+				var mask = (NOISE.get_noise_2d(world_x * 0.25 + 500.0, world_z * 0.25 + 500.0) + 1.0) * 0.5
+				var island_mask = clampf((mask - sky_gap_threshold) / (1.0 - sky_gap_threshold), 0.0, 1.0)
+				var norm_y = ((y / float(voxel_grid.resolution - 1)) - 0.5) * 2.0 - island_height
+				var falloff = 2.4 if norm_y > 0.0 else 1.6
+				var local_thickness = island_thickness * island_mask
+				var noise_val = NOISE.get_noise_3d(world_x, y, world_z) * (NOISE_STRENGTH * 2)
+				var value = noise_val + (abs(norm_y) * falloff) - local_thickness
+				voxel_grid.write(x, y, z, value)
 	
 	#march
 	var vertices = PackedVector3Array()
