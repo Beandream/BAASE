@@ -107,7 +107,7 @@ func apply_chunk_mesh(x, z, mesh: ArrayMesh, shape: ConcavePolygonShape3D):
 	load_chunk(x, z, mesh, shape)
 
 func _process(_delta: float) -> void:
-	player_pos = get_editor_camera_pos() - Vector3(CHUNK_SIZE, 0, CHUNK_SIZE)
+	player_pos = get_editor_camera_pos() - (Vector3((CHUNK_SIZE/2.0), 0, (CHUNK_SIZE/2.0)) / RENDER_DISTANCE)
 	var player_chunk_x = floori(player_pos.x / CHUNK_SIZE)
 	var player_chunk_z = floori(player_pos.z / CHUNK_SIZE)
 	
