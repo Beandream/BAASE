@@ -18,12 +18,13 @@ extends CharacterBody3D
 
 @export_group("Camera Zoom")
 @export var zoom_step: float = 1.0
-@export var min_zoom: float = 2.0
+@export var min_zoom: float = 1.0
 @export var max_zoom: float = 15.0
 @export var zoom_speed: float = 5.0
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera_arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var visual: Node3D = $Visual
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -65,6 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	# Smoothly interpolate spring arm length toward target zoom
 	camera_arm.spring_length = lerp(camera_arm.spring_length, target_zoom, zoom_speed * delta)
+	camera.h_offset = lerp(camera.h_offset, inverse_lerp(max_zoom, min_zoom - 2, target_zoom), zoom_speed * delta)
 
 
 func _physics_process(delta: float) -> void:

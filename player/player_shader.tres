@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ctmbb8lm53ruv"]
+
+[ext_resource type="Shader" uid="uid://b2wiosckgwglk" path="res://player/player_shader.gdshader" id="1_v7nny"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_v7nny")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/fade_start = 4.00000018674012
+shader_parameter/fade_end = 2.000000095
