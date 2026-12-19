@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="1_glv2v"]
 [ext_resource type="Script" uid="uid://c0g8mfcye40sv" path="res://main.gd" id="1_uu6xs"]
-[ext_resource type="PackedScene" uid="uid://bo2w7iblh7isd" path="res://building/cube.tscn" id="2_lgr22"]
+[ext_resource type="PackedScene" uid="uid://cpsiwt31keh58" path="res://building/floor2m.tscn" id="2_lgr22"]
 [ext_resource type="ArrayMesh" uid="uid://cwyottt4m3mf6" path="res://Islands/island1.res" id="3_cm0pq"]
 [ext_resource type="Shape3D" uid="uid://c2klt6k7f70kw" path="res://Islands/island1Col.tres" id="4_3dxm6"]
 [ext_resource type="ArrayMesh" uid="uid://dbbfpag6tiufr" path="res://Islands/island2.res" id="4_fos0i"]

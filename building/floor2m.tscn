@@ -1,0 +1,49 @@
+[gd_scene format=3 uid="uid://cpsiwt31keh58"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_480nc"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_r3tpg"]
+noise = SubResource("FastNoiseLite_480nc")
+as_normal_map = true
+bump_strength = 19.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70q2y"]
+albedo_color = Color(0.2140547, 0.118539445, 0.026291652, 1)
+normal_enabled = true
+normal_texture = SubResource("NoiseTexture2D_r3tpg")
+ao_light_affect = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_70q2y"]
+material = SubResource("StandardMaterial3D_70q2y")
+size = Vector3(1, 0.1, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2ouv6"]
+size = Vector3(2, 0.2, 2)
+
+[node name="Floor2m" type="StaticBody3D" unique_id=1965373981]
+
+[node name="Visual" type="Node3D" parent="." unique_id=1916806970]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="Plank" type="MeshInstance3D" parent="Visual" unique_id=1991768418]
+transform = Transform3D(0.9993379, 0, -0.036383037, 0, 1, 0, 0.036383037, 0, 0.9993379, 0, 0, 0)
+mesh = SubResource("BoxMesh_70q2y")
+
+[node name="Plank2" type="MeshInstance3D" parent="Visual" unique_id=1280622526]
+transform = Transform3D(0.99997795, 0, 0.006641705, 0.00019068457, 0.9995878, -0.02870955, -0.006638967, 0.028710183, 0.9995657, 0, 0.012834251, 0.2)
+mesh = SubResource("BoxMesh_70q2y")
+
+[node name="Plank3" type="MeshInstance3D" parent="Visual" unique_id=1398468578]
+transform = Transform3D(0.9999049, 0.008198635, 0.011091597, -0.0081991395, 0.9999664, 0, -0.011091225, -9.0941554e-05, 0.9999385, 0, 0, 0.4)
+mesh = SubResource("BoxMesh_70q2y")
+
+[node name="Plank4" type="MeshInstance3D" parent="Visual" unique_id=272897813]
+transform = Transform3D(0.9999705, 0, 0.0076848185, -0.00032011172, 0.99913204, 0.04165385, -0.0076781483, -0.04165508, 0.99910253, 0, 0.016744226, -0.2)
+mesh = SubResource("BoxMesh_70q2y")
+
+[node name="Plank5" type="MeshInstance3D" parent="Visual" unique_id=2089217967]
+transform = Transform3D(0.9987171, 0.050636705, 0, -0.050636705, 0.9987171, 0, 0, 0, 1, 0, 0, -0.4)
+mesh = SubResource("BoxMesh_70q2y")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=260542532]
+shape = SubResource("BoxShape3D_2ouv6")
