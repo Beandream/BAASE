@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var jump_velocity: float = 8.5
 @export var gravity_multiplier: float = 2.2
 @export var air_friction: float = 4.0
+@export var jump_buffer_time: float = 0.15
 
 @export_group("Slide")
 @export var slide_entry_boost_multiplier: float = 1.25
@@ -19,6 +20,12 @@ extends CharacterBody3D
 @export var slide_friction: float = 2.0
 @export var slide_slope_acceleration_multiplier: float = 1.25
 @export var slide_collision_height: float = 1.1
+
+@export_group("Wall Kick")
+@export var wall_kick_upward_velocity: float = 8.5
+@export var wall_kick_outward_speed: float = 6.0
+@export var wall_kick_tangent_retention: float = 0.9
+@export var wall_kick_grace_time: float = 0.2
 
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.003
@@ -39,6 +46,11 @@ extends CharacterBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var target_zoom: float = 8.0
 var is_sliding: bool = false
+var jump_buffer_remaining: float = 0.0
+var wall_contact_grace_remaining: float = 0.0
+var last_wall_normal: Vector3 = Vector3.ZERO
+var wall_kick_available: bool = false
+var wall_kick_consumed: bool = false
 var standing_collision_transform: Transform3D
 var standing_visual_transform: Transform3D
 var standing_capsule_height: float = 2.0
@@ -94,46 +106,96 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * gravity_multiplier * delta
 
 	var input_dir := Input.get_vector("strafe_left", "strafe_right", "forward", "backward")
-	var direction: Vector3 = camera_pivot.basis * Vector3(input_dir.x, 0.0, input_dir.y)
-	direction.y = 0.0
-	direction = direction.normalized()
+	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
+	direction = direction.rotated(Vector3.UP, camera_pivot.global_rotation.y).normalized()
 
-	var jump_pressed := Input.is_action_just_pressed("jump")
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer_remaining = jump_buffer_time
+	else:
+		jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
+
 	if not is_sliding and Input.is_action_just_pressed("slide") and is_on_floor():
 		if Vector2(velocity.x, velocity.z).length() >= slide_min_speed:
 			_begin_slide()
 
+	var wall_kicked_this_frame := false
 	if is_sliding:
 		_steer_slide(direction, delta)
 		_apply_slide_friction_and_slope(delta)
 
-		if jump_pressed and is_on_floor() and _can_stand_up():
+		if jump_buffer_remaining > 0.0 and is_on_floor() and _can_stand_up():
 			_end_slide()
 			velocity.y = jump_velocity
+			jump_buffer_remaining = 0.0
+		elif jump_buffer_remaining > 0.0 and _can_wall_kick() and _can_stand_up():
+			_end_slide()
+			_perform_wall_kick()
+			jump_buffer_remaining = 0.0
+			wall_kicked_this_frame = true
 		elif not Input.is_action_pressed("slide") and _can_stand_up():
 			_end_slide()
 	else:
-		if jump_pressed and is_on_floor():
+		if jump_buffer_remaining > 0.0 and is_on_floor():
 			velocity.y = jump_velocity
+			jump_buffer_remaining = 0.0
+		elif jump_buffer_remaining > 0.0 and _can_wall_kick():
+			_perform_wall_kick()
+			jump_buffer_remaining = 0.0
+			wall_kicked_this_frame = true
 
-		var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") else move_speed
-		if direction != Vector3.ZERO:
-			var current_forward_speed := maxf(Vector3(velocity.x, 0.0, velocity.z).dot(direction), 0.0)
-			target_speed = maxf(target_speed, current_forward_speed)
-			velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
-			velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
+		if not wall_kicked_this_frame:
+			var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") else move_speed
+			if direction != Vector3.ZERO:
+				var current_forward_speed := maxf(Vector3(velocity.x, 0.0, velocity.z).dot(direction), 0.0)
+				target_speed = maxf(target_speed, current_forward_speed)
+				velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
+				velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
 
-			var target_angle: float = atan2(-direction.x, -direction.z)
-			visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, rotation_speed * delta)
-		else:
-			var active_friction := friction if is_on_floor() else air_friction
-			velocity.x = move_toward(velocity.x, 0.0, active_friction * delta)
-			velocity.z = move_toward(velocity.z, 0.0, active_friction * delta)
+				var target_angle: float = atan2(-direction.x, -direction.z)
+				visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, rotation_speed * delta)
+			else:
+				var active_friction := friction if is_on_floor() else air_friction
+				velocity.x = move_toward(velocity.x, 0.0, active_friction * delta)
+				velocity.z = move_toward(velocity.z, 0.0, active_friction * delta)
 
 	move_and_slide()
 	if not is_sliding and not was_on_floor and is_on_floor() and Input.is_action_pressed("slide"):
 		if Vector2(velocity.x, velocity.z).length() >= slide_min_speed:
 			_begin_slide()
+	_update_wall_kick_contact(delta)
+
+func _update_wall_kick_contact(delta: float) -> void:
+	if is_on_wall():
+		last_wall_normal = get_wall_normal().normalized()
+		wall_contact_grace_remaining = wall_kick_grace_time
+		if not wall_kick_consumed:
+			wall_kick_available = true
+	else:
+		wall_contact_grace_remaining = maxf(wall_contact_grace_remaining - delta, 0.0)
+		wall_kick_consumed = false
+		if wall_contact_grace_remaining <= 0.0:
+			wall_kick_available = false
+
+func _can_wall_kick() -> bool:
+	return wall_kick_available and wall_contact_grace_remaining > 0.0 and not last_wall_normal.is_zero_approx()
+
+func _perform_wall_kick() -> void:
+	var wall_normal := Vector3(last_wall_normal.x, 0.0, last_wall_normal.z).normalized()
+	if wall_normal.is_zero_approx():
+		return
+
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var tangent_velocity := horizontal_velocity - wall_normal * horizontal_velocity.dot(wall_normal)
+	var kicked_velocity := tangent_velocity * wall_kick_tangent_retention + wall_normal * wall_kick_outward_speed
+	velocity.x = kicked_velocity.x
+	velocity.z = kicked_velocity.z
+	velocity.y = maxf(velocity.y, wall_kick_upward_velocity)
+
+	var target_angle := atan2(-kicked_velocity.x, -kicked_velocity.z)
+	visual.rotation.y = target_angle
+	wall_kick_available = false
+	wall_kick_consumed = true
+	wall_contact_grace_remaining = 0.0
 
 func _begin_slide() -> void:
 	var capsule := collision_shape.shape as CapsuleShape3D

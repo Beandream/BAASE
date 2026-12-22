@@ -14,6 +14,9 @@ albedo_color = Color(0.2, 0.55, 0.8, 1)
 [sub_resource type="StandardMaterial3D" id="Material_ramp"]
 albedo_color = Color(0.35, 0.68, 0.38, 1)
 
+[sub_resource type="StandardMaterial3D" id="Material_height_marker"]
+albedo_color = Color(0.98, 0.82, 0.2, 1)
+
 [node name="MovementTest" type="Node3D"]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
@@ -59,3 +62,78 @@ use_collision = true
 size = Vector3(0.6, 5, 8)
 position = Vector3(5, 2.5, -27)
 material = SubResource("Material_wall")
+
+[node name="WallJumpTower" type="Node3D" parent="."]
+position = Vector3(20, 0, -10)
+
+[node name="LeftWall" type="CSGBox3D" parent="WallJumpTower"]
+use_collision = true
+size = Vector3(0.6, 24, 8)
+position = Vector3(-2, 12, 0)
+material = SubResource("Material_wall")
+
+[node name="RightWall" type="CSGBox3D" parent="WallJumpTower"]
+use_collision = true
+size = Vector3(0.6, 24, 8)
+position = Vector3(2, 12, 0)
+material = SubResource("Material_wall")
+
+[node name="EntryPad" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(3.4, 0.08, 2)
+position = Vector3(0, 0.04, 5.2)
+material = SubResource("Material_ramp")
+
+[node name="HeightMarker2m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 2, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker4m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 4, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker6m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 6, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker8m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 8, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker10m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 10, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker12m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 12, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker14m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 14, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker16m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 16, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker18m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 18, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker20m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 20, 4.1)
+material = SubResource("Material_height_marker")
+
+[node name="HeightMarker22m" type="CSGBox3D" parent="WallJumpTower"]
+size = Vector3(4.4, 0.1, 0.1)
+position = Vector3(0, 22, 4.1)
+material = SubResource("Material_height_marker")
