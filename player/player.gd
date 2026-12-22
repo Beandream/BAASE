@@ -1,5 +1,9 @@
 extends CharacterBody3D
 
+## High-level locomotion mode for other gameplay systems to observe.
+enum MovementMode { GROUNDED, AIRBORNE, SLIDING }
+signal movement_mode_changed(mode: MovementMode)
+
 @export_group("Movement")
 @export var move_speed: float = 6.0
 @export var sprint_speed: float = 10.0
@@ -58,6 +62,9 @@ var wall_kick_consumed: bool = false
 var standing_collision_transform: Transform3D
 var standing_visual_transform: Transform3D
 var standing_capsule_height: float = 2.0
+var _pending_external_impulse: Vector3 = Vector3.ZERO
+var _pending_external_acceleration: Vector3 = Vector3.ZERO
+var _last_published_movement_mode: MovementMode = MovementMode.AIRBORNE
 var jump_dust: CPUParticles3D
 var landing_dust: CPUParticles3D
 var slide_puff: CPUParticles3D
@@ -78,7 +85,27 @@ func _ready() -> void:
 		collision_shape.shape = capsule
 		standing_capsule_height = capsule.height
 
+	_last_published_movement_mode = get_movement_mode()
 	_setup_movement_feedback()
+
+func get_movement_mode() -> MovementMode:
+	if is_sliding:
+		return MovementMode.SLIDING
+	return MovementMode.GROUNDED if is_on_floor() else MovementMode.AIRBORNE
+
+func is_grounded() -> bool:
+	return is_on_floor()
+
+func get_horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+## Add an immediate velocity change without replacing controller-managed momentum.
+func apply_external_impulse(impulse: Vector3) -> void:
+	_pending_external_impulse += impulse
+
+## Queue acceleration for the next physics tick; call each tick for a continuous force.
+func queue_external_acceleration(acceleration: Vector3) -> void:
+	_pending_external_acceleration += acceleration
 
 func _setup_movement_feedback() -> void:
 	var dust_color := Color(0.82, 0.78, 0.66, 0.85)
@@ -196,6 +223,11 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	velocity += _pending_external_impulse
+	_pending_external_impulse = Vector3.ZERO
+	velocity += _pending_external_acceleration * delta
+	_pending_external_acceleration = Vector3.ZERO
+
 	var was_on_floor := is_on_floor()
 	if not was_on_floor:
 		velocity.y -= gravity * gravity_multiplier * delta
@@ -267,6 +299,10 @@ func _physics_process(delta: float) -> void:
 			_begin_slide()
 	_update_wall_kick_contact(delta)
 	slide_trail.emitting = is_sliding
+	var movement_mode := get_movement_mode()
+	if movement_mode != _last_published_movement_mode:
+		_last_published_movement_mode = movement_mode
+		movement_mode_changed.emit(movement_mode)
 
 func _try_step_up(delta: float) -> bool:
 	if max_step_height <= 0.0 or velocity.y > 0.01:
