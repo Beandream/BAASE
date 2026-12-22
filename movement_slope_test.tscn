@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="1_player"]
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.23, 0.26, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_mild"]
+albedo_color = Color(0.32, 0.67, 0.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_moderate"]
+albedo_color = Color(0.86, 0.69, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_steep"]
+albedo_color = Color(0.82, 0.39, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_marker"]
+albedo_color = Color(0.3, 0.67, 0.82, 1)
+
+[node name="MovementSlopeTest" type="Node3D"]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -25, 0)
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 1, 25)
+
+[node name="OpenGround" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(80, 1, 60)
+position = Vector3(0, -0.5, 0)
+material = SubResource("Material_ground")
+
+[node name="MildSlopeUp" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(-20, 0.727, 0)
+rotation_degrees = Vector3(8, 0, 0)
+material = SubResource("Material_mild")
+
+[node name="MildSlopeCrest" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.25, 3)
+position = Vector3(-20, 1.825, -7.5)
+material = SubResource("Material_mild")
+
+[node name="MildSlopeDown" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(-20, 0.727, -15)
+rotation_degrees = Vector3(-8, 0, 0)
+material = SubResource("Material_mild")
+
+[node name="ModerateSlopeUp" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(0, 2.159, 0)
+rotation_degrees = Vector3(20, 0, 0)
+material = SubResource("Material_moderate")
+
+[node name="ModerateSlopeCrest" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.25, 3)
+position = Vector3(0, 4.663, -7.5)
+material = SubResource("Material_moderate")
+
+[node name="ModerateSlopeDown" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(0, 2.159, -15)
+rotation_degrees = Vector3(-20, 0, 0)
+material = SubResource("Material_moderate")
+
+[node name="SteepSlopeUp" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(20, 3.81, 0)
+rotation_degrees = Vector3(35, 0, 0)
+material = SubResource("Material_steep")
+
+[node name="SteepSlopeCrest" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.25, 3)
+position = Vector3(20, 7.905, -7.5)
+material = SubResource("Material_steep")
+
+[node name="SteepSlopeDown" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(12, 0.5, 14)
+position = Vector3(20, 3.81, -15)
+rotation_degrees = Vector3(-35, 0, 0)
+material = SubResource("Material_steep")
+
+[node name="MildLaneStartMarker" type="CSGBox3D" parent="."]
+size = Vector3(10, 0.08, 0.2)
+position = Vector3(-20, 0.04, 8.5)
+material = SubResource("Material_marker")
+
+[node name="ModerateLaneStartMarker" type="CSGBox3D" parent="."]
+size = Vector3(10, 0.08, 0.2)
+position = Vector3(0, 0.04, 8.5)
+material = SubResource("Material_marker")
+
+[node name="SteepLaneStartMarker" type="CSGBox3D" parent="."]
+size = Vector3(10, 0.08, 0.2)
+position = Vector3(20, 0.04, 8.5)
+material = SubResource("Material_marker")
