@@ -1,0 +1,252 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="1_player"]
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.19, 0.23, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.34, 0.39, 0.42, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_cover"]
+albedo_color = Color(0.78, 0.43, 0.17, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_route"]
+albedo_color = Color(0.28, 0.62, 0.39, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_wall_kick"]
+albedo_color = Color(0.2, 0.52, 0.78, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_platform"]
+albedo_color = Color(0.82, 0.72, 0.25, 1)
+
+[node name="MovementBaseTest" type="Node3D"]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -25, 0)
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 1, 13)
+
+[node name="Ground" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(36, 1, 36)
+position = Vector3(0, -0.5, 0)
+material = SubResource("Material_ground")
+
+[node name="SouthWallLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 4, 0.6)
+position = Vector3(-11.5, 2, 17.7)
+material = SubResource("Material_wall")
+
+[node name="SouthWallRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 4, 0.6)
+position = Vector3(11.5, 2, 17.7)
+material = SubResource("Material_wall")
+
+[node name="WestPerimeter" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 4, 36)
+position = Vector3(-17.7, 2, 0)
+material = SubResource("Material_wall")
+
+[node name="EastPerimeter" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 4, 36)
+position = Vector3(17.7, 2, 0)
+material = SubResource("Material_wall")
+
+[node name="NorthPerimeter" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(36, 4, 0.6)
+position = Vector3(0, 2, -17.7)
+material = SubResource("Material_wall")
+
+[node name="EntryCoverLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(3.2, 1.1, 1.2)
+position = Vector3(-6, 0.55, 9)
+material = SubResource("Material_cover")
+
+[node name="EntryCoverRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(3.2, 1.1, 1.2)
+position = Vector3(6, 0.55, 9)
+material = SubResource("Material_cover")
+
+[node name="CourtyardCrossWallLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 3.2, 0.6)
+position = Vector3(-11.5, 1.6, 4)
+material = SubResource("Material_wall")
+
+[node name="CourtyardCrossWallRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 3.2, 0.6)
+position = Vector3(11.5, 1.6, 4)
+material = SubResource("Material_wall")
+
+[node name="CrossWallHeader" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(10, 0.8, 0.6)
+position = Vector3(0, 3.6, 4)
+material = SubResource("Material_route")
+
+[node name="HallLeftWall" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.5, 3.2, 7)
+position = Vector3(-3.2, 1.6, 0)
+material = SubResource("Material_wall")
+
+[node name="HallRightWall" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.5, 3.2, 7)
+position = Vector3(3.2, 1.6, 0)
+material = SubResource("Material_wall")
+
+[node name="HallCover" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(1.2, 1.5, 1.2)
+position = Vector3(0, 0.75, -1.7)
+material = SubResource("Material_cover")
+
+[node name="SlidePortalLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 1.8, 1.5)
+position = Vector3(-2.8, 0.9, -6.5)
+material = SubResource("Material_wall")
+
+[node name="SlidePortalRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 1.8, 1.5)
+position = Vector3(2.8, 0.9, -6.5)
+material = SubResource("Material_wall")
+
+[node name="SlidePortalLintel" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(5, 0.3, 1.5)
+position = Vector3(0, 1.35, -6.5)
+material = SubResource("Material_cover")
+
+[node name="NorthCourtyardBlock" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(4, 1.6, 2)
+position = Vector3(0, 0.8, -11)
+material = SubResource("Material_cover")
+
+[node name="Ramp" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(5, 0.5, 8)
+position = Vector3(-8, 0.65, -11)
+rotation_degrees = Vector3(12, 0, 0)
+material = SubResource("Material_route")
+
+[node name="RaisedPlatform" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(6, 0.6, 4)
+position = Vector3(-8, 1.9, -15)
+material = SubResource("Material_platform")
+
+[node name="WallKickLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 7, 8)
+position = Vector3(7, 3.5, -11)
+material = SubResource("Material_wall_kick")
+
+[node name="WallKickRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.6, 7, 8)
+position = Vector3(11.2, 3.5, -11)
+material = SubResource("Material_wall_kick")
+
+[node name="SecondFloorWestNorth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(18, 1, 27.8)
+position = Vector3(-8.5, 7.5, -3.1)
+material = SubResource("Material_platform")
+
+[node name="SecondFloorWestSouth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(18, 1, 1.8)
+position = Vector3(-8.5, 7.5, 16.1)
+material = SubResource("Material_platform")
+
+[node name="SecondFloorWestLanding" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(16, 1, 4.4)
+position = Vector3(-9.5, 7.5, 13)
+material = SubResource("Material_platform")
+
+[node name="SecondFloorEastNorth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(17, 1, 27.8)
+position = Vector3(9, 7.5, -3.1)
+material = SubResource("Material_platform")
+
+[node name="SecondFloorEastSouth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(17, 1, 1.8)
+position = Vector3(9, 7.5, 16.1)
+material = SubResource("Material_platform")
+
+[node name="SecondFloorRamp" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(19.24, 0.5, 4)
+position = Vector3(7.75, 3.772, 13)
+rotation_degrees = Vector3(0, 0, -24.62)
+material = SubResource("Material_route")
+
+[node name="RampRailLeft" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(19.24, 1.2, 0.25)
+position = Vector3(7.75, 4.6, 10.85)
+rotation_degrees = Vector3(0, 0, -24.62)
+material = SubResource("Material_wall")
+
+[node name="RampRailRight" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(19.24, 1.2, 0.25)
+position = Vector3(7.75, 4.6, 15.15)
+rotation_degrees = Vector3(0, 0, -24.62)
+material = SubResource("Material_wall")
+
+[node name="UpperWestRail" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.3, 1.2, 34)
+position = Vector3(-17.2, 8.6, 0)
+material = SubResource("Material_wall")
+
+[node name="UpperNorthRail" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(36, 1.2, 0.3)
+position = Vector3(0, 8.6, -16.8)
+material = SubResource("Material_wall")
+
+[node name="UpperSouthRail" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(36, 1.2, 0.3)
+position = Vector3(0, 8.6, 16.8)
+material = SubResource("Material_wall")
+
+[node name="UpperEastRail" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(0.3, 1.2, 34)
+position = Vector3(17.2, 8.6, 0)
+material = SubResource("Material_wall")
+
+[node name="StairwellRailNorth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 1.2, 0.25)
+position = Vector3(11, 8.6, 10.85)
+material = SubResource("Material_wall")
+
+[node name="StairwellRailSouth" type="CSGBox3D" parent="."]
+use_collision = true
+size = Vector3(13, 1.2, 0.25)
+position = Vector3(11, 8.6, 15.15)
+material = SubResource("Material_wall")
+
+
