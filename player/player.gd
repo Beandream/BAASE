@@ -8,8 +8,17 @@ extends CharacterBody3D
 @export var rotation_speed: float = 10.0
 
 @export_group("Jump & Gravity")
-@export var jump_velocity: float = 10.5
-@export var gravity_multiplier: float = 1.5
+@export var jump_velocity: float = 8.5
+@export var gravity_multiplier: float = 2.2
+@export var air_friction: float = 4.0
+
+@export_group("Slide")
+@export var slide_entry_boost_multiplier: float = 1.25
+@export var slide_min_speed: float = 2.0
+@export var slide_steering: float = 2.5
+@export var slide_friction: float = 2.0
+@export var slide_slope_acceleration_multiplier: float = 1.25
+@export var slide_collision_height: float = 1.1
 
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.003
@@ -25,12 +34,24 @@ extends CharacterBody3D
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var visual: Node3D = $Visual
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var target_zoom: float = 8.0
+var is_sliding: bool = false
+var standing_collision_transform: Transform3D
+var standing_visual_transform: Transform3D
+var standing_capsule_height: float = 2.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	standing_collision_transform = collision_shape.transform
+	standing_visual_transform = visual.transform
+
+	if collision_shape.shape is CapsuleShape3D:
+		var capsule := collision_shape.shape.duplicate() as CapsuleShape3D
+		collision_shape.shape = capsule
+		standing_capsule_height = capsule.height
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Toggle mouse capture with Escape (ui_cancel)
@@ -68,29 +89,125 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	
-	if not is_on_floor():
+	var was_on_floor := is_on_floor()
+	if not was_on_floor:
 		velocity.y -= gravity * gravity_multiplier * delta
 
-	if Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = jump_velocity
-		
-
 	var input_dir := Input.get_vector("strafe_left", "strafe_right", "forward", "backward")
-	var direction: Vector3 = (camera_pivot.basis * Vector3(input_dir.x, 0.0, input_dir.y))
+	var direction: Vector3 = camera_pivot.basis * Vector3(input_dir.x, 0.0, input_dir.y)
 	direction.y = 0.0
 	direction = direction.normalized()
-	
-	var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") else move_speed
-	
-	if direction != Vector3.ZERO:
-		velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
-		velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
-		
-		var target_angle: float = atan2(-direction.x, -direction.z)
-		visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, rotation_speed * delta)
+
+	var jump_pressed := Input.is_action_just_pressed("jump")
+	if not is_sliding and Input.is_action_just_pressed("slide") and is_on_floor():
+		if Vector2(velocity.x, velocity.z).length() >= slide_min_speed:
+			_begin_slide()
+
+	if is_sliding:
+		_steer_slide(direction, delta)
+		_apply_slide_friction_and_slope(delta)
+
+		if jump_pressed and is_on_floor() and _can_stand_up():
+			_end_slide()
+			velocity.y = jump_velocity
+		elif not Input.is_action_pressed("slide") and _can_stand_up():
+			_end_slide()
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
-		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
+		if jump_pressed and is_on_floor():
+			velocity.y = jump_velocity
+
+		var target_speed: float = sprint_speed if Input.is_action_pressed("sprint") else move_speed
+		if direction != Vector3.ZERO:
+			var current_forward_speed := maxf(Vector3(velocity.x, 0.0, velocity.z).dot(direction), 0.0)
+			target_speed = maxf(target_speed, current_forward_speed)
+			velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
+			velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
+
+			var target_angle: float = atan2(-direction.x, -direction.z)
+			visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, rotation_speed * delta)
+		else:
+			var active_friction := friction if is_on_floor() else air_friction
+			velocity.x = move_toward(velocity.x, 0.0, active_friction * delta)
+			velocity.z = move_toward(velocity.z, 0.0, active_friction * delta)
 
 	move_and_slide()
+	if not is_sliding and not was_on_floor and is_on_floor() and Input.is_action_pressed("slide"):
+		if Vector2(velocity.x, velocity.z).length() >= slide_min_speed:
+			_begin_slide()
+
+func _begin_slide() -> void:
+	var capsule := collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return
+
+	var slide_height := clampf(slide_collision_height, capsule.radius * 2.0, standing_capsule_height)
+	var height_difference := standing_capsule_height - slide_height
+	var horizontal_velocity := Vector2(velocity.x, velocity.z) * slide_entry_boost_multiplier
+	velocity.x = horizontal_velocity.x
+	velocity.z = horizontal_velocity.y
+	capsule.height = slide_height
+	collision_shape.position.y = standing_collision_transform.origin.y - height_difference * 0.5
+	visual.position.y = standing_visual_transform.origin.y - height_difference * 0.5
+	visual.scale.y = standing_visual_transform.basis.get_scale().y * slide_height / standing_capsule_height
+	is_sliding = true
+
+func _steer_slide(direction: Vector3, delta: float) -> void:
+	if direction == Vector3.ZERO:
+		return
+
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var speed := horizontal_velocity.length()
+	if speed <= 0.0:
+		return
+
+	var steering_weight := clampf(slide_steering * delta, 0.0, 1.0)
+	var steered_direction := horizontal_velocity.normalized().slerp(direction, steering_weight).normalized()
+	velocity.x = steered_direction.x * speed
+	velocity.z = steered_direction.z * speed
+	var target_angle := atan2(-steered_direction.x, -steered_direction.z)
+	visual.rotation.y = lerp_angle(visual.rotation.y, target_angle, rotation_speed * delta)
+
+func _apply_slide_friction_and_slope(delta: float) -> void:
+	if is_on_floor():
+		var downhill_acceleration := Vector3.DOWN * gravity
+		downhill_acceleration = downhill_acceleration.slide(get_floor_normal())
+		velocity += downhill_acceleration * slide_slope_acceleration_multiplier * delta
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if horizontal_speed <= 0.0:
+		return
+
+	var remaining_speed := maxf(horizontal_speed - slide_friction * delta, 0.0)
+	var friction_ratio := remaining_speed / horizontal_speed
+	velocity.x *= friction_ratio
+	velocity.z *= friction_ratio
+
+func _can_stand_up() -> bool:
+	var capsule := collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return true
+
+	var slide_height := capsule.height
+	var slide_position_y := collision_shape.position.y
+	capsule.height = standing_capsule_height
+	collision_shape.position.y = standing_collision_transform.origin.y
+
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.transform = collision_shape.global_transform.translated(Vector3.UP * 0.01)
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var overlaps := get_world_3d().direct_space_state.intersect_shape(query, 1)
+
+	capsule.height = slide_height
+	collision_shape.position.y = slide_position_y
+	return overlaps.is_empty()
+
+func _end_slide() -> void:
+	var capsule := collision_shape.shape as CapsuleShape3D
+	if capsule != null:
+		capsule.height = standing_capsule_height
+	collision_shape.position.y = standing_collision_transform.origin.y
+	visual.position.y = standing_visual_transform.origin.y
+	visual.scale.y = standing_visual_transform.basis.get_scale().y
+	is_sliding = false
