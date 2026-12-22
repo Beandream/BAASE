@@ -38,6 +38,9 @@ extends CharacterBody3D
 @export var max_zoom: float = 15.0
 @export var zoom_speed: float = 5.0
 
+@export_group("Movement Feedback")
+@export_range(-30.0, 0.0) var feedback_volume_db: float = -14.0
+
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var visual: Node3D = $Visual
@@ -54,6 +57,15 @@ var wall_kick_consumed: bool = false
 var standing_collision_transform: Transform3D
 var standing_visual_transform: Transform3D
 var standing_capsule_height: float = 2.0
+var jump_dust: CPUParticles3D
+var landing_dust: CPUParticles3D
+var slide_puff: CPUParticles3D
+var wall_kick_burst: CPUParticles3D
+var slide_trail: CPUParticles3D
+var jump_audio: AudioStreamPlayer3D
+var landing_audio: AudioStreamPlayer3D
+var slide_audio: AudioStreamPlayer3D
+var wall_kick_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -64,6 +76,88 @@ func _ready() -> void:
 		var capsule := collision_shape.shape.duplicate() as CapsuleShape3D
 		collision_shape.shape = capsule
 		standing_capsule_height = capsule.height
+
+	_setup_movement_feedback()
+
+func _setup_movement_feedback() -> void:
+	var dust_color := Color(0.82, 0.78, 0.66, 0.85)
+	jump_dust = _create_particle_effect("JumpDust", dust_color, 12, 0.28, 1.0, 2.2, 55.0, Vector3(0, -2.0, 0), true)
+	landing_dust = _create_particle_effect("LandingDust", dust_color, 18, 0.36, 1.2, 3.0, 65.0, Vector3(0, -2.6, 0), true)
+	slide_puff = _create_particle_effect("SlidePuff", dust_color, 14, 0.25, 1.0, 2.8, 70.0, Vector3(0, -2.0, 0), true)
+	wall_kick_burst = _create_particle_effect("WallKickBurst", Color(0.38, 0.78, 1.0, 0.95), 12, 0.22, 1.5, 3.5, 50.0, Vector3(0, -1.0, 0), true)
+	slide_trail = _create_particle_effect("SlideTrail", Color(0.78, 0.86, 0.72, 0.55), 20, 0.28, 0.2, 0.9, 50.0, Vector3(0, -0.5, 0), false)
+	slide_trail.position = Vector3(0, -0.75, 0.35)
+
+	jump_audio = _create_audio_player("JumpPop", "res://assets/audio/jump_pop.wav", feedback_volume_db - 5.0)
+	landing_audio = _create_audio_player("LandingThud", "res://assets/audio/landing_thud.wav", feedback_volume_db - 7.0)
+	slide_audio = _create_audio_player("SlideWhoosh", "res://assets/audio/slide_whoosh.wav", feedback_volume_db - 3.0)
+	wall_kick_audio = _create_audio_player("WallKickPop", "res://assets/audio/wall_kick_pop.wav", feedback_volume_db)
+
+func _create_particle_effect(node_name: String, tint: Color, amount: int, lifetime: float, velocity_min: float, velocity_max: float, spread: float, particle_gravity: Vector3, one_shot: bool) -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.name = node_name
+	particles.amount = amount
+	particles.lifetime = lifetime
+	particles.one_shot = one_shot
+	particles.explosiveness = 1.0 if one_shot else 0.0
+	particles.local_coords = false
+	particles.emitting = false
+
+	particles.direction = Vector3.UP
+	particles.spread = spread
+	particles.initial_velocity_min = velocity_min
+	particles.initial_velocity_max = velocity_max
+	particles.gravity = particle_gravity
+	particles.scale_amount_min = 0.55
+	particles.scale_amount_max = 1.1
+	particles.color = tint
+
+	var particle_mesh := SphereMesh.new()
+	particle_mesh.radius = 0.12
+	particle_mesh.height = 0.24
+	var mesh_material := StandardMaterial3D.new()
+	mesh_material.albedo_color = tint
+	mesh_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if tint.a < 1.0:
+		mesh_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	particle_mesh.material = mesh_material
+	particles.mesh = particle_mesh
+	particles.position = Vector3(0, -0.75, 0)
+	add_child(particles)
+	return particles
+
+func _create_audio_player(node_name: String, stream_path: String, volume: float) -> AudioStreamPlayer3D:
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = node_name
+	audio.stream = load(stream_path)
+	audio.volume_db = volume
+	audio.unit_size = 8.0
+	audio.max_distance = 40.0
+	add_child(audio)
+	return audio
+
+func _emit_particles(particles: CPUParticles3D, at_position: Vector3) -> void:
+	particles.global_position = at_position
+	particles.emitting = false
+	particles.restart()
+	particles.emitting = true
+
+func _play_jump_feedback() -> void:
+	_emit_particles(jump_dust, global_position + Vector3.DOWN * 0.9)
+	jump_audio.play()
+
+func _play_landing_feedback() -> void:
+	_emit_particles(landing_dust, global_position + Vector3.DOWN * 0.9)
+	landing_audio.play()
+
+func _play_slide_feedback() -> void:
+	_emit_particles(slide_puff, global_position + Vector3.DOWN * 0.65)
+	slide_audio.play()
+
+func _play_wall_kick_feedback() -> void:
+	var effect_position := global_position - last_wall_normal * 0.45 + Vector3.UP * 0.25
+	_emit_particles(wall_kick_burst, effect_position)
+	wall_kick_audio.play()
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Toggle mouse capture with Escape (ui_cancel)
@@ -127,6 +221,7 @@ func _physics_process(delta: float) -> void:
 			_end_slide()
 			velocity.y = jump_velocity
 			jump_buffer_remaining = 0.0
+			_play_jump_feedback()
 		elif jump_buffer_remaining > 0.0 and _can_wall_kick() and _can_stand_up():
 			_end_slide()
 			_perform_wall_kick()
@@ -138,6 +233,7 @@ func _physics_process(delta: float) -> void:
 		if jump_buffer_remaining > 0.0 and is_on_floor():
 			velocity.y = jump_velocity
 			jump_buffer_remaining = 0.0
+			_play_jump_feedback()
 		elif jump_buffer_remaining > 0.0 and _can_wall_kick():
 			_perform_wall_kick()
 			jump_buffer_remaining = 0.0
@@ -158,11 +254,15 @@ func _physics_process(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, active_friction * delta)
 				velocity.z = move_toward(velocity.z, 0.0, active_friction * delta)
 
+	var vertical_speed_before_move := velocity.y
 	move_and_slide()
+	if not was_on_floor and is_on_floor() and vertical_speed_before_move < -2.0:
+		_play_landing_feedback()
 	if not is_sliding and not was_on_floor and is_on_floor() and Input.is_action_pressed("slide"):
 		if Vector2(velocity.x, velocity.z).length() >= slide_min_speed:
 			_begin_slide()
 	_update_wall_kick_contact(delta)
+	slide_trail.emitting = is_sliding
 
 func _update_wall_kick_contact(delta: float) -> void:
 	if is_on_wall():
@@ -196,6 +296,7 @@ func _perform_wall_kick() -> void:
 	wall_kick_available = false
 	wall_kick_consumed = true
 	wall_contact_grace_remaining = 0.0
+	_play_wall_kick_feedback()
 
 func _begin_slide() -> void:
 	var capsule := collision_shape.shape as CapsuleShape3D
@@ -212,6 +313,7 @@ func _begin_slide() -> void:
 	visual.position.y = standing_visual_transform.origin.y - height_difference * 0.5
 	visual.scale.y = standing_visual_transform.basis.get_scale().y * slide_height / standing_capsule_height
 	is_sliding = true
+	_play_slide_feedback()
 
 func _steer_slide(direction: Vector3, delta: float) -> void:
 	if direction == Vector3.ZERO:
