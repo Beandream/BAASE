@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var acceleration: float = 25.0
 @export var friction: float = 30.0
 @export var rotation_speed: float = 10.0
+@export_range(0.0, 0.6, 0.05) var max_step_height: float = 0.4
 
 @export_group("Jump & Gravity")
 @export var jump_velocity: float = 8.5
@@ -255,7 +256,10 @@ func _physics_process(delta: float) -> void:
 				velocity.z = move_toward(velocity.z, 0.0, active_friction * delta)
 
 	var vertical_speed_before_move := velocity.y
+	if was_on_floor:
+		_try_step_up(delta)
 	move_and_slide()
+
 	if not was_on_floor and is_on_floor() and vertical_speed_before_move < -2.0:
 		_play_landing_feedback()
 	if not is_sliding and not was_on_floor and is_on_floor() and Input.is_action_pressed("slide"):
@@ -263,6 +267,47 @@ func _physics_process(delta: float) -> void:
 			_begin_slide()
 	_update_wall_kick_contact(delta)
 	slide_trail.emitting = is_sliding
+
+func _try_step_up(delta: float) -> bool:
+	if max_step_height <= 0.0 or velocity.y > 0.01:
+		return false
+
+	var horizontal_motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if horizontal_motion.length_squared() <= 0.000001:
+		return false
+
+	var start_transform := global_transform
+	var forward_collision := KinematicCollision3D.new()
+	if not test_move(start_transform, horizontal_motion, forward_collision):
+		return false
+	if forward_collision.get_normal().dot(Vector3.UP) >= cos(floor_max_angle):
+		return false
+
+	var move_direction := horizontal_motion.normalized()
+	var backoff_distance := maxf(safe_margin * 2.0, 0.05)
+	var lift_transform := start_transform.translated(-move_direction * backoff_distance)
+	if test_move(lift_transform, Vector3.UP * max_step_height):
+		return false
+
+	var raised_transform := lift_transform.translated(Vector3.UP * max_step_height)
+	var probe_distance := maxf(max_step_height * 2.0, 0.6)
+	var probe_motion := move_direction * probe_distance
+	if test_move(raised_transform, probe_motion):
+		return false
+
+	var landing_transform := raised_transform.translated(probe_motion)
+	var floor_collision := KinematicCollision3D.new()
+	if not test_move(landing_transform, Vector3.DOWN * (max_step_height + 0.05), floor_collision):
+		return false
+	if floor_collision.get_normal().dot(Vector3.UP) < cos(floor_max_angle):
+		return false
+
+	var step_height := max_step_height + floor_collision.get_travel().y
+	if step_height < 0.02 or step_height > max_step_height + 0.01:
+		return false
+
+	global_position += Vector3.UP * (step_height + 0.01)
+	return true
 
 func _update_wall_kick_contact(delta: float) -> void:
 	if is_on_wall():
