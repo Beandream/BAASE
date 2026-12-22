@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://cgw4061ugw2rx" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://ui/movement_controls_hud.tscn" id="2_controls_hud"]
 
 [sub_resource type="StandardMaterial3D" id="Material_ground"]
 albedo_color = Color(0.23, 0.26, 0.28, 1)
@@ -106,3 +107,5 @@ material = SubResource("Material_marker")
 size = Vector3(10, 0.08, 0.2)
 position = Vector3(20, 0.04, 8.5)
 material = SubResource("Material_marker")
+
+[node name="ControlsHUD" parent="." instance=ExtResource("2_controls_hud")]

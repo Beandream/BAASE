@@ -6,6 +6,7 @@
 [ext_resource type="Shape3D" uid="uid://c2klt6k7f70kw" path="res://Islands/island1Col.tres" id="4_3dxm6"]
 [ext_resource type="ArrayMesh" uid="uid://dbbfpag6tiufr" path="res://Islands/island2.res" id="4_fos0i"]
 [ext_resource type="Shape3D" uid="uid://fqudkmdfwhyn" path="res://Islands/island2Col.tres" id="6_lgr22"]
+[ext_resource type="PackedScene" path="res://ui/movement_controls_hud.tscn" id="7_controls_hud"]
 
 [node name="Main" type="Node3D" unique_id=62650381]
 script = ExtResource("1_uu6xs")
@@ -36,3 +37,5 @@ shape = ExtResource("6_lgr22")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2044820905]
 transform = Transform3D(0.7243653, 0.6758707, -0.13599147, -0.5168841, 0.66294664, 0.5416019, 0.45620793, -0.32202584, 0.8295623, -2.714985, 5.1627746, 0)
 shadow_enabled = true
+
+[node name="ControlsHUD" parent="." instance=ExtResource("7_controls_hud")]
