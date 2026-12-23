@@ -16,6 +16,7 @@ extends Node3D
 @onready var controls_hud: CanvasLayer = $ControlsHUD
 @onready var helm_prompt: Label = $IslandFlightHUD/HelmPrompt
 @onready var flight_panel: PanelContainer = $IslandFlightHUD/FlightPanel
+@onready var mooring_controller: Node = $MooringController
 
 var _is_piloting: bool = false
 var _is_near_helm: bool = false
@@ -75,6 +76,7 @@ func _enter_helm() -> void:
 	player.set_camera_zoom((_normal_camera_max_zoom + flight_camera_max_zoom) * 0.5)
 	player.set_camera_zoom_step(flight_camera_zoom_step)
 	player.set_camera_collision_enabled(false)
+	mooring_controller.set_enabled(false)
 	player.reparent(landmass_root, true)
 	_update_hud()
 
@@ -86,6 +88,7 @@ func _exit_helm() -> void:
 	player.set_camera_max_zoom(_normal_camera_max_zoom)
 	player.set_camera_zoom_step(_normal_camera_zoom_step)
 	player.set_camera_collision_enabled(true)
+	mooring_controller.set_enabled(true)
 	player.set_controls_enabled(true)
 	_update_hud()
 

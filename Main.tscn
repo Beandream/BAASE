@@ -9,6 +9,10 @@
 [ext_resource type="PackedScene" path="res://ui/movement_controls_hud.tscn" id="7_controls_hud"]
 [ext_resource type="PackedScene" path="res://props/steering_helm.tscn" id="8_helm"]
 [ext_resource type="PackedScene" path="res://ui/island_flight_hud.tscn" id="9_flight_hud"]
+[ext_resource type="Script" path="res://island_mooring.gd" id="10_mooring_controller"]
+[ext_resource type="PackedScene" path="res://ui/island_mooring_hud.tscn" id="11_mooring_hud"]
+[ext_resource type="Environment" path="res://environment/sunset_environment.tres" id="12_sunset_environment"]
+[ext_resource type="PackedScene" path="res://environment/flight_cloud.tscn" id="13_flight_cloud"]
 
 [node name="Main" type="Node3D" unique_id=62650381]
 script = ExtResource("1_uu6xs")
@@ -43,10 +47,76 @@ mesh = ExtResource("4_fos0i")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="World/UnattachedIslands/Island2" unique_id=1112474474]
 shape = ExtResource("6_lgr22")
 
+[node name="Island3" type="StaticBody3D" parent="World/UnattachedIslands"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.616928, -56.177666, -39.433434)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="World/UnattachedIslands/Island3"]
+mesh = ExtResource("4_fos0i")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/UnattachedIslands/Island3"]
+shape = ExtResource("6_lgr22")
+
+[node name="Island4" type="StaticBody3D" parent="World/UnattachedIslands"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.616928, -56.177666, 9.566566)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="World/UnattachedIslands/Island4"]
+mesh = ExtResource("4_fos0i")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/UnattachedIslands/Island4"]
+shape = ExtResource("6_lgr22")
+
+[node name="Island5" type="StaticBody3D" parent="World/UnattachedIslands"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53.616928, -56.177666, -10.433434)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="World/UnattachedIslands/Island5"]
+mesh = ExtResource("4_fos0i")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="World/UnattachedIslands/Island5"]
+shape = ExtResource("6_lgr22")
+
+[node name="FlightClouds" type="Node3D" parent="World"]
+
+[node name="CloudA" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(0, 3, -34)
+
+[node name="CloudB" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(34, -2, -18)
+
+[node name="CloudC" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(-33, 8, -14)
+
+[node name="CloudD" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(14, 17, 28)
+
+[node name="CloudE" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(-43, -12, 28)
+
+[node name="CloudF" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(48, 1, 39)
+
+[node name="CloudG" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(-67, 15, -52)
+
+[node name="CloudH" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(64, 20, -72)
+
+[node name="CloudI" parent="World/FlightClouds" instance=ExtResource("13_flight_cloud")]
+position = Vector3(-12, -20, -78)
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2044820905]
 transform = Transform3D(0.7243653, 0.6758707, -0.13599147, -0.5168841, 0.66294664, 0.5416019, 0.45620793, -0.32202584, 0.8295623, -2.714985, 5.1627746, 0)
+light_color = Color(1, 0.74, 0.58, 1)
+light_energy = 1.15
 shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("12_sunset_environment")
 
 [node name="ControlsHUD" parent="." instance=ExtResource("7_controls_hud")]
 
 [node name="IslandFlightHUD" parent="." instance=ExtResource("9_flight_hud")]
+
+[node name="IslandMooringHUD" parent="." instance=ExtResource("11_mooring_hud")]
+
+[node name="MooringController" type="Node" parent="."]
+script = ExtResource("10_mooring_controller")

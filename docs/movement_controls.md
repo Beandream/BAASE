@@ -25,7 +25,11 @@ Walk to the steering helm and press **E** to pilot the main island. Press **E** 
 | Rise / descend | Space / C |
 | Zoom camera | Mouse wheel (farther out while flying) |
 
-Flight is currently unlimited and stops when the player leaves the helm. The camera can zoom much farther out while piloting, and falling below the landmass respawns the player at the starting point. Attached-island mooring and flight collisions are not part of this checkpoint yet.
+Flight is currently unlimited and stops when the player leaves the helm. The camera can zoom much farther out while piloting, and falling below the landmass respawns the player at the starting point. Nearby floating cloud banks are visual-only and have no collision or flight penalty.
+
+## Island mooring and bridges (`Main.tscn`)
+
+Aim at an upper surface of any connected island and press **F** to place an anchor. Aim at a nearby unattached island's upper surface and press **F** again to moor it and build a walkable bridge. Existing anchors and walkable surfaces across the full connected island chain count for range, so additions can extend the chain. Right-click cancels a pending anchor. The span must be close enough, non-overlapping, and level enough for the player to cross. Islands keep their current position and orientation; the bridge and islands travel with the main landmass.
 
 ## Main tuning values
 

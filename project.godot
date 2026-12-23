@@ -271,6 +271,16 @@ interact={
 "events": [Object(InputEventKey, "physical_keycode": 69)]
 }
 
+place_anchor={
+"deadzone": 0.2,
+"events": [Object(InputEventKey, "physical_keycode": 70)]
+}
+
+cancel_anchor={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton, "button_index": 2)]
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
