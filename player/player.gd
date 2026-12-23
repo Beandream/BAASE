@@ -64,6 +64,8 @@ var standing_visual_transform: Transform3D
 var standing_capsule_height: float = 2.0
 var _pending_external_impulse: Vector3 = Vector3.ZERO
 var _pending_external_acceleration: Vector3 = Vector3.ZERO
+var _controls_enabled: bool = true
+var _default_camera_collision_mask: int = 1
 var _last_published_movement_mode: MovementMode = MovementMode.AIRBORNE
 var jump_dust: CPUParticles3D
 var landing_dust: CPUParticles3D
@@ -77,6 +79,7 @@ var wall_kick_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_default_camera_collision_mask = camera_arm.collision_mask
 	standing_collision_transform = collision_shape.transform
 	standing_visual_transform = visual.transform
 
@@ -106,6 +109,47 @@ func apply_external_impulse(impulse: Vector3) -> void:
 ## Queue acceleration for the next physics tick; call each tick for a continuous force.
 func queue_external_acceleration(acceleration: Vector3) -> void:
 	_pending_external_acceleration += acceleration
+
+## Pause locomotion while another system controls the player, such as a vehicle helm.
+func set_controls_enabled(enabled: bool) -> void:
+	if _controls_enabled == enabled:
+		return
+
+	_controls_enabled = enabled
+	if not enabled:
+		if is_sliding:
+			_end_slide()
+		velocity = Vector3.ZERO
+		jump_buffer_remaining = 0.0
+
+## Change the furthest camera zoom another system can request.
+func set_camera_max_zoom(new_max_zoom: float) -> void:
+	max_zoom = maxf(new_max_zoom, min_zoom)
+	target_zoom = clampf(target_zoom, min_zoom, max_zoom)
+
+func set_camera_zoom(new_zoom: float) -> void:
+	target_zoom = clampf(new_zoom, min_zoom, max_zoom)
+
+func set_camera_zoom_step(new_zoom_step: float) -> void:
+	zoom_step = maxf(new_zoom_step, 0.01)
+
+func set_camera_collision_enabled(enabled: bool) -> void:
+	camera_arm.collision_mask = _default_camera_collision_mask if enabled else 0
+
+## Return the player to a safe transform and clear stale movement state.
+func respawn_at(spawn_transform: Transform3D) -> void:
+	if is_sliding:
+		_end_slide()
+	global_transform = spawn_transform
+	velocity = Vector3.ZERO
+	_pending_external_impulse = Vector3.ZERO
+	_pending_external_acceleration = Vector3.ZERO
+	jump_buffer_remaining = 0.0
+	wall_contact_grace_remaining = 0.0
+	last_wall_normal = Vector3.ZERO
+	wall_kick_available = false
+	wall_kick_consumed = false
+	_controls_enabled = true
 
 func _setup_movement_feedback() -> void:
 	var dust_color := Color(0.82, 0.78, 0.66, 0.85)
@@ -223,6 +267,10 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _controls_enabled:
+		velocity = Vector3.ZERO
+		return
+
 	velocity += _pending_external_impulse
 	_pending_external_impulse = Vector3.ZERO
 	velocity += _pending_external_acceleration * delta

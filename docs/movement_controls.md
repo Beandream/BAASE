@@ -14,6 +14,19 @@
 
 Movement is relative to camera yaw. A wall kick uses Space while touching a wall or within the wall-contact grace window. Holding C keeps the player sliding, including when landing, if there is enough speed.
 
+## Island flight (`Main.tscn`)
+
+Walk to the steering helm and press **E** to pilot the main island. Press **E** again to stop and leave the helm.
+
+| Action | Input |
+| --- | --- |
+| Move forward / reverse | W / S |
+| Steer left / right | A / D |
+| Rise / descend | Space / C |
+| Zoom camera | Mouse wheel (farther out while flying) |
+
+Flight is currently unlimited and stops when the player leaves the helm. The camera can zoom much farther out while piloting, and falling below the landmass respawns the player at the starting point. Attached-island mooring and flight collisions are not part of this checkpoint yet.
+
 ## Main tuning values
 
 These values are exported by `player/player.gd` and can be adjusted on the Player instance in the Godot Inspector.

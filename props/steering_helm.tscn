@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material_brass"]
+albedo_color = Color(0.58, 0.3, 0.09, 1)
+metallic = 0.72
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Material_dark_iron"]
+albedo_color = Color(0.12, 0.14, 0.16, 1)
+metallic = 0.65
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pedestal"]
+top_radius = 0.13
+bottom_radius = 0.2
+height = 1.1
+material = SubResource("Material_dark_iron")
+
+[sub_resource type="TorusMesh" id="TorusMesh_wheel"]
+inner_radius = 0.055
+outer_radius = 0.62
+rings = 16
+ring_segments = 12
+material = SubResource("Material_brass")
+
+[sub_resource type="BoxMesh" id="BoxMesh_spoke_vertical"]
+size = Vector3(0.08, 1.08, 0.08)
+material = SubResource("Material_dark_iron")
+
+[sub_resource type="BoxMesh" id="BoxMesh_spoke_horizontal"]
+size = Vector3(1.08, 0.08, 0.08)
+material = SubResource("Material_dark_iron")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hub"]
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.2
+material = SubResource("Material_brass")
+
+[node name="SteeringHelm" type="Node3D"]
+
+[node name="Pedestal" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("CylinderMesh_pedestal")
+
+[node name="WheelAssembly" type="Node3D" parent="."]
+position = Vector3(0, 1.12, 0)
+rotation_degrees = Vector3(90, 0, 0)
+
+[node name="Wheel" type="MeshInstance3D" parent="WheelAssembly"]
+mesh = SubResource("TorusMesh_wheel")
+
+[node name="VerticalSpoke" type="MeshInstance3D" parent="WheelAssembly"]
+mesh = SubResource("BoxMesh_spoke_vertical")
+
+[node name="HorizontalSpoke" type="MeshInstance3D" parent="WheelAssembly"]
+mesh = SubResource("BoxMesh_spoke_horizontal")
+
+[node name="Hub" type="MeshInstance3D" parent="WheelAssembly"]
+mesh = SubResource("CylinderMesh_hub")
